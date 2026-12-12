@@ -12,6 +12,7 @@ Unit tests run in `Build` (job `shacl2flink`): `pytest` over `semantic-model/sha
 - [ ] 1.6 Scenarios "A build with fallbacks" / "A build without fallbacks": `output/sparql-coverage.json` and the stderr summary for a 4-shape KMS with one refusal (3 of 4 queries, 3 of 4 shapes, the shape and reason) and for `kms/example` (all, no shape); a classic build writes `"engine": "classic"`. Verified: fails on `main` (no file).
 - [ ] 1.7 The fallback shapes of `tests/e2e-kms`: exactly `E2EQueryAnyAttributeShape`, `E2EQueryListShape`, `E2EQuerySubclassStarShape`, `E2EEURangeShape`, each with its reason. Verified: fails on `main`.
 - [ ] 1.8 Scenario "The deploy names the fallbacks": bats test of `deploy_validation.sh` (dry run) with an `output/sparql-coverage.json` holding a fallback prints the shape and `classic`; with none, or with `classic`, it prints no fallback line. Verified: fails on `main`.
+- [ ] 1.9 The methods meet through a rule (review of #1402): a rule on classic (a fallback shape) writes an attribute that a constraint on the ladder reads, and a rule on the ladder writes one that a fallback constraint reads; with the written attributes fed back, the alerts equal those of a classic build in SQLite. The Pull Request says whether the e2e KMS holds such a pair. Verified: `test_the_methods_meet_through_a_rule`, fails on `main`.
 
 ## 2. Fallback
 
