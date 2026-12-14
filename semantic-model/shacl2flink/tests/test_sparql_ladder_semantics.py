@@ -41,7 +41,6 @@ SH_PREFIXES = {'sh': rdflib.SH, 'rdfs': rdflib.RDFS}
 # What the ladder does not compile, and the words it says so with. Anything
 # else it refuses fails the test: nothing is refused unnoticed.
 LADDER_REFUSED = {
-    'a named instance in not exists': 'a FILTER without a triple',
     'a relationship between two known': 'the predicate',
     'a state valid for the class or a subclass, exists': 'the expression Builtin_EXISTS',
     'any attribute': 'the predicate',
@@ -62,18 +61,15 @@ LADDER_REFUSED = {
     'cast': 'the function <http://www.w3.org/2001/XMLSchema#double>',
     'cast against a variable': 'the function <http://www.w3.org/2001/XMLSchema#double>',
     'decimal cast': 'the function <http://www.w3.org/2001/XMLSchema#decimal>',
-    'exists': 'a FILTER without a triple',
+    'exists': 'the expression Builtin_EXISTS',
     'exists, in two': 'the expression Builtin_EXISTS',
     'exists, the same attribute': 'the expression Builtin_EXISTS',
     'exists, the same attribute of another': 'the expression Builtin_EXISTS',
     'exists, the same relationship': 'the expression Builtin_EXISTS',
     'inverse path': 'the predicate Path(',
-    'not a target that does not exist': 'a FILTER without a triple',
-    'not exists': 'a FILTER without a triple',
-    'not exists any': 'a FILTER without a triple',
+    'not exists any': 'the predicate',
     'not exists, any of the same': 'the predicate',
     'not exists, with an outer value': 'the variable ?v where nothing binds it',
-    'not reaching by a variable, inside not exists': 'rdfs:subClassOf* with an end that no other pattern binds',
     'one time in two attributes': 'the predicate',
     'optional in optional': 'a FILTER inside OPTIONAL',
     'optional three': 'a FILTER inside OPTIONAL',

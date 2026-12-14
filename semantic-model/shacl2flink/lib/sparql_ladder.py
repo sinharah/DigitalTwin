@@ -35,6 +35,7 @@ from rdflib import BNode, Literal, URIRef, Variable, RDF, RDFS, XSD
 from rdflib.paths import MulPath, SequencePath
 from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.parser import parseQuery
+from rdflib.plugins.sparql.parserutils import CompValue
 
 import lib.utils as utils
 import lib.horizon as horizon
@@ -222,6 +223,51 @@ def to_json(ast):
     return json.dumps(ast, separators=(',', ':'))
 
 
+def triples_of(node):
+    """The triple patterns of an algebra node's own group, not those inside FILTER (NOT) EXISTS."""
+    found = []
+    if isinstance(node, CompValue):
+        if node.name == 'BGP':
+            return list(node.triples)
+        for key, value in node.items():
+            if key not in ('expr', '_vars'):
+                found += triples_of(value)
+    elif isinstance(node, (list, tuple)):
+        for value in node:
+            found += triples_of(value)
+    return found
+
+
+def pins(node):
+    """{variable: IRI} of the conjuncts FILTER(?v = <IRI>) whose variable only the end of an rdfs:subClassOf*
+    of the filtered group binds."""
+    found = {}
+    for cond in conjuncts(node.expr):
+        if getattr(cond, 'name', None) == 'RelationalExpression' and cond.op == '=' and \
+                isinstance(cond.expr, Variable) and isinstance(cond.other, URIRef):
+            found[str(cond.expr)] = cond.other
+    if not found:
+        return {}
+    starred, other = set(), set()
+    for s, p, o in triples_of(node.p):
+        for term in (s, p, o):
+            if isinstance(term, Variable):
+                (starred if isinstance(p, MulPath) and term is not p else other).add(str(term))
+    extended = {str(n.var) for n in walk(node.p) if getattr(n, 'name', None) == 'Extend'}
+    return {var: iri for var, iri in found.items() if var in starred and var not in other | extended}
+
+
+def walk(node):
+    if isinstance(node, CompValue):
+        yield node
+        for key, value in node.items():
+            if key not in ('expr', '_vars'):
+                yield from walk(value)
+    elif isinstance(node, (list, tuple)):
+        for value in node:
+            yield from walk(value)
+
+
 def conjuncts(expr):
     if getattr(expr, 'name', None) == 'ConditionalAndExpression':
         return conjuncts(expr.expr) + [c for other in expr.other for c in conjuncts(other)]
@@ -238,6 +284,8 @@ class Query:
         self.aggregated = outer.aggregated if outer else set()
         self.group = None
         self.outer_tree = None
+        # variables a FILTER sets to one IRI where only rdfs:subClassOf* binds them: the star takes the IRI
+        self.pinned = outer.pinned if outer else {}
 
     def expression(self, e, env=None):
         env = self.env if env is None else env
@@ -341,7 +389,8 @@ class Query:
             if isinstance(p, MulPath):
                 # rdfs:subClassOf*: the knowledge holds the closure but for the zero-length step of a class in no
                 # rdfs:subClassOf triple, which an outer join on the bound ends gives (#1144)
-                stars.append((s, o))
+                stars.append((self.pinned.get(str(s), s) if isinstance(s, Variable) else s,
+                              self.pinned.get(str(o), o) if isinstance(o, Variable) else o))
                 continue
             if not isinstance(p, URIRef):
                 raise UnsupportedQuery(f'the predicate {p}')
@@ -435,9 +484,14 @@ class Query:
         raise UnsupportedQuery(f'{name} in the WHERE clause')
 
     def filter(self, node):
+        for var, iri in pins(node).items():
+            # FILTER(?c = <iri>) where only rdfs:subClassOf* binds ?c: the same solutions as the star to <iri>
+            self.pinned[var] = iri
+            self.env[var] = ['c', constant(iri)]
         tree = self.tree(node.p)
         if tree is None:
-            raise UnsupportedQuery('a FILTER without a triple')
+            # only FILTERs: every instance of the target class is a solution of the empty pattern
+            tree = Leaf(RDF_TYPE, 'E', Variable('this'), None)
         absent = []
         for cond in conjuncts(node.expr):
             if getattr(cond, 'name', None) == 'Builtin_NOTEXISTS':
