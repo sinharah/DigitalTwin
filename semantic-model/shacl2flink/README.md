@@ -201,7 +201,7 @@ Both methods report the same, with these differences:
 
 - `ladder` does not support user-defined functions (`statetime`, `hash`), `UNION`, a variable as predicate, property
   paths other than `rdfs:subClassOf*`, `EXISTS`, a `FILTER` inside `OPTIONAL`, a `FILTER (NOT) EXISTS` without a
-  pattern before it, a `FILTER` on outer variables inside `NOT EXISTS`, and casts to `xsd:double` or `xsd:decimal`.
+  pattern before it, a `FILTER` on outer variables inside `NOT EXISTS`.
   Such a query stops the build and is named; there is no fallback.
 - Values are compared, computed and written as `classic` compiles them: two numbers by their value, two texts by their
   characters, a text and a number not at all, and an error in a condition makes the result unbound, as in SPARQL.
